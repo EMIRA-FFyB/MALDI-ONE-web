@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" shape-rendering="geometricPrecision">
+  <path d="M4 4v15a1 1 0 0 0 1 1h15"/>
+  <path d="M7 17H8.2L9.5 11L10.8 17H12.1L13.5 5L14.9 17H15.8L17 13L18.2 17H20"/>
+</svg>

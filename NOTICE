@@ -1,0 +1,18 @@
+MALDI-ONE web
+Copyright 2026 Jerson Andrés Martínez, Roque Figueroa-Espinosa, Lautaro Barraza y José Alejandro Di Conza
+EMIRA (Equipo EM MALDI-TOF para la Identificación de Resistencia Antimicrobiana)
+IBaViM, Cátedra de Microbiología, Facultad de Farmacia y Bioquímica, Universidad de Buenos Aires
+https://emira.ffyb.uba.ar
+
+Este producto incluye software desarrollado por EMIRA. Cualquier copia o versión
+modificada debe conservar este aviso.
+
+Si usás MALDI-ONE web o una versión derivada en un trabajo, citala así:
+  Martínez JA, Figueroa-Espinosa R, Barraza L, Di Conza JA. MALDI-ONE web:
+  visualización y preprocesamiento de espectros MALDI-TOF en el navegador.
+  Zenodo; 2026. doi:10.5281/zenodo.24651427
+
+Incluye pyMALDI (https://github.com/jamezloz/pyMALDI, doi:10.5281/zenodo.23349846),
+del mismo grupo, distribuido bajo licencia MIT (ver py/LICENSE-pyMALDI.txt).
+El preprocesamiento reproduce el flujo de MALDIquant (Gibb S, Strimmer K.
+Bioinformatics 2012;28:2270–2271).

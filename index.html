@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MALDI-ONE web</title>
+<link rel="icon" type="image/svg+xml" href="assets/logo/maldi-one-web.svg" media="(prefers-color-scheme: light)">
+<link rel="icon" type="image/svg+xml" href="assets/logo/maldi-one-web-oscuro.svg" media="(prefers-color-scheme: dark)">
+<script>try { const t = localStorage.getItem("mo-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* Tokens del tema de la app de escritorio (branding.theme_tokens con el acento por defecto #1E5A8C) */
+:root {
+  --bg: #F6F8FB; --card: #FFFFFF; --line: #DFE5EC; --line-soft: #EEF2F6; --fg: #0F2235; --fg2: #2A3D52;
+  --fg-muted: #5E6B7A; --fg-dim: #9AA3AD; --bg2: #EEF2F6; --zebra: #FAFBFD;
+  --acc: #1E5A8C; --acc-fill: #648DAF; --acc-ui: #1E5A8C; --acc-soft: #E6EDF2; --sel: #DBE5ED;
+  --good: #2E8F66; --warnc: #B7862A; --err: #C0492F; --bar-bg: #FFFFFF;
+  --icon: #1C374D;                                    /* get_icon_accent: línea #1A1A1A + 45 % de acento */
+  --plot-bg: #FFFFFF; --plot-axis: #7F8B97; --plot-text: #0F2235;
+  /* alias que usa el resto de la hoja */
+  --panel: var(--card); --ink: var(--fg); --muted: var(--fg-muted); --accent: var(--acc); --accent-2: var(--acc-ui);
+  --accent-soft: var(--acc-soft); --row-hover: var(--line-soft); --sel-ink: var(--fg);
+  --ok: var(--good); --warn: var(--warnc); --bad: var(--err);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E1620; --card: #131F2C; --line: #233547; --line-soft: #1A2A3B; --fg: #E9F2FA; --fg2: #B7CDE0;
+    --fg-muted: #8C9EB1; --fg-dim: #5B6B7A; --bg2: #111C28; --zebra: #111B27;
+    --acc: #1E5A8C; --acc-fill: #1E5A8C; --acc-ui: #83A4C0; --acc-soft: #162E45; --sel: #17334D;
+    --good: #4CC08E; --warnc: #E2B55A; --err: #E07A62; --bar-bg: #0E1620;
+    --icon: #9AB5CB; --plot-bg: #131F2C; --plot-axis: #758798; --plot-text: #E9F2FA;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E1620; --card: #131F2C; --line: #233547; --line-soft: #1A2A3B; --fg: #E9F2FA; --fg2: #B7CDE0;
+  --fg-muted: #8C9EB1; --fg-dim: #5B6B7A; --bg2: #111C28; --zebra: #111B27;
+  --acc: #1E5A8C; --acc-fill: #1E5A8C; --acc-ui: #83A4C0; --acc-soft: #162E45; --sel: #17334D;
+  --good: #4CC08E; --warnc: #E2B55A; --err: #E07A62; --bar-bg: #0E1620;
+  --icon: #9AB5CB; --plot-bg: #131F2C; --plot-axis: #758798; --plot-text: #E9F2FA;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--fg); font: 13px/1.4 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; }
+.mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+
+/* ---------- splash ---------- */
+#splash {
+  position: fixed; inset: 0; z-index: 50; display: grid; place-items: center;
+  background: var(--bg); transition: opacity .3s ease;
+}
+#splash.out { opacity: 0; pointer-events: none; }
+.splash-box { display: grid; justify-items: center; gap: 10px; }
+.splash-box img { width: 400px; max-width: 86vw; height: auto; }
+.splash-status { color: var(--muted); font-size: 13px; min-height: 18px; }
+.splash-bar { width: 220px; height: 3px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.splash-bar i { display: block; height: 100%; width: 0; background: var(--accent-2); transition: width .5s ease; }
+.splash-error { color: var(--bad); max-width: 480px; text-align: center; }
+
+/* ---------- estructura (como la ventana principal de la app) ---------- */
+.app { height: 100%; display: grid; grid-template-rows: auto 1fr auto; user-select: none; -webkit-user-select: none; }
+input, textarea { user-select: text; -webkit-user-select: text; }
+.toolbar {                                            /* QToolBar#mainToolbar */
+  display: flex; align-items: center; gap: 2px; margin: 6px 12px 2px; padding: 2px 6px 2px 18px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--bar-bg);
+}
+.tb-sep { width: 1px; align-self: stretch; margin: 6px 6px; background: var(--line); flex: none; }
+.tb-btn {
+  display: inline-grid; place-items: center; flex: 1 1 28px; min-width: 28px; max-width: 48px; height: 28px;
+  border-radius: 8px; border: 0; background: transparent; color: var(--icon); cursor: pointer; padding: 0;
+}
+.tb-btn:hover { background: var(--line-soft); }
+.tb-btn:active { background: var(--acc-soft); }
+.tb-btn:focus-visible { outline: 2px solid var(--acc-ui); outline-offset: -2px; }
+.tb-btn:disabled { opacity: .35; cursor: default; background: transparent; }
+.tb-btn.on { background: var(--acc-soft); }
+.ic { width: 24px; height: 24px; background: currentColor; -webkit-mask: var(--i) center / contain no-repeat; mask: var(--i) center / contain no-repeat; }
+.tb-spacer { flex: 100 1 0; }
+.toolbar .tb-end { flex: none; width: 28px; max-width: 28px; }
+#busy { width: 20px; height: 20px; color: var(--line); margin: 0 6px; flex: none; }
+#busy.on { color: var(--acc-ui); animation: spin 1.1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.main { display: grid; grid-template-columns: minmax(300px, var(--left, 38%)) 9px 1fr; min-height: 0; padding: 4px 12px 4px; }
+.split { cursor: col-resize; border-radius: 3px; }
+.split:hover, .split.drag { background: var(--acc-soft); }
+.panel { min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 6px 0; overflow: hidden; }
+
+/* ---------- pestañas por tipo (QTabBar role="segmented-accent") ---------- */
+.tabs { display: flex; padding: 0; font-size: 12.5px; border: 1px solid var(--line); border-radius: 8px; background: var(--bar-bg); flex: none; }
+.tab {
+  flex: 1 1 0; min-width: 0; margin: 2px; border: 0; border-radius: 6px; background: transparent; color: var(--fg);
+  min-height: 26px; padding: 0 4px; font: 500 1em Inter, sans-serif; cursor: pointer;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.tab.on { background: var(--acc-fill); }
+
+/* ---------- tabla de espectros (QTableWidget de la app) ---------- */
+.table-wrap { flex: 1; overflow: auto; min-height: 0; background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
+table.sp { width: 100%; border-collapse: collapse; font-size: 12px; color: var(--fg); }
+table.sp th {
+  position: sticky; top: 0; z-index: 1; background: var(--bg2); color: var(--fg); font-weight: 600; text-align: center;
+  height: 28px; padding: 0 8px; border-bottom: 1px solid var(--line); white-space: nowrap; cursor: pointer;
+}
+table.sp th.rn { cursor: default; }
+table.sp th .arr { font-size: 9px; margin-left: 4px; color: var(--fg2); }
+table.sp td { height: 28px; padding: 0 8px; white-space: nowrap; text-align: center; }
+table.sp tbody tr { background: var(--card); cursor: default; }
+table.sp tbody tr:nth-child(even) { background: var(--zebra); }
+table.sp tbody tr.sel { background: var(--sel); }
+td.rn { font: 11px "JetBrains Mono", monospace; color: var(--fg); width: 1%; border-left: 3px solid transparent; padding: 0 6px; }
+tr.sel td.rn { border-left-color: var(--acc-ui); }
+td.name { max-width: 280px; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+td.num { font-family: "JetBrains Mono", monospace; }
+td.edit { cursor: text; }
+.dotc { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+.qdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 0; }
+td.edit input { width: 100%; min-width: 50px; font: inherit; padding: 1px 4px; border: 2px solid var(--acc-ui); border-radius: 4px; background: var(--card); color: var(--fg); text-align: center; }
+.empty { padding: 34px 16px; text-align: center; color: var(--fg-muted); }
+.empty b { color: var(--fg); display: block; font-size: 14px; margin-bottom: 4px; }
+
+/* chip con la pestaña actual (QLabel role="chip") */
+.chip { flex: none; text-align: center; background: var(--acc-fill); color: var(--fg); border-radius: 10px; padding: 2px 10px;
+        font: 700 11px Manrope, Inter, sans-serif; letter-spacing: .6px; min-height: 18px; }
+
+/* secciones plegables Etiquetado / QC (QToolButton role="section") */
+.section { flex: none; }
+.section > button {
+  display: flex; align-items: center; gap: 6px; width: 100%; min-height: 28px; padding: 0 8px; border: 0;
+  border-top: 1px solid var(--line); background: transparent; color: var(--fg); cursor: pointer;
+  font: 600 12.5px Manrope, Inter, sans-serif; text-align: left;
+}
+.section > button .ic { width: 12px; height: 12px; color: var(--fg2); --i: url(assets/icons/chevron-right.svg); }
+.section.open > button .ic { color: var(--acc-ui); --i: url(assets/icons/chevron-down.svg); }
+.section .body { display: none; padding: 4px 6px; }
+.section.open .body { display: flex; gap: 6px; align-items: center; }
+.section .body.grid { grid-template-columns: auto 1fr; gap: 6px 8px; }
+.section.open .body.grid { display: grid; }
+.section .body.grid .btn { grid-column: 1 / -1; }
+.field { font: inherit; min-height: 26px; min-width: 0; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px;
+         background: var(--card); color: var(--fg); }
+.field:hover { border-color: var(--fg-dim); }
+.field:focus { outline: 0; border: 2px solid var(--acc-ui); padding: 0 7px; }
+.section .body .field { flex: 1; }
+.btn {                                                /* QPushButton */
+  font: 500 12px Inter, sans-serif; min-height: 28px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--card); color: var(--fg); cursor: pointer; white-space: nowrap;
+}
+.btn:hover { background: var(--line-soft); }
+.btn:active { background: var(--acc-soft); }
+.btn:focus-visible { outline: 0; border-color: var(--acc-ui); }
+.btn.primary { background: var(--acc); border-color: var(--acc); color: #fff; }
+
+/* ---------- gráfico ---------- */
+.plot-head {                                          /* QFrame role="plotbar" */
+  display: flex; align-items: center; gap: 2px; padding: 2px 4px 2px 6px; flex: none; min-height: 32px;
+  background: var(--bar-bg); border: 1px solid var(--line); border-radius: 8px;
+}
+.plot-head .tb-btn { flex: none; width: 26px; min-width: 26px; height: 26px; border-radius: 6px; }
+.plot-head .ic { width: 18px; height: 18px; }
+.names { flex: 1; overflow-x: auto; white-space: nowrap; font: 500 12px Inter, sans-serif; scrollbar-width: thin; }
+.names a { display: inline-block; cursor: pointer; text-decoration: none; padding: 1px 6px; margin-right: 6px; border-radius: 6px;
+           background: var(--line-soft); color: var(--fg); }
+.names a i { font-style: normal; margin-right: 4px; }
+.names a.on { background: var(--acc-soft); font-weight: 700; }
+.names a.off { text-decoration: line-through; }
+.plot-host { position: relative; flex: 1; min-height: 0; background: var(--plot-bg); }
+.plot-canvas { display: block; }
+.plot-overlay { position: absolute; left: 0; top: 0; display: block; touch-action: none; cursor: crosshair; }
+.plot-overlay.dragging { cursor: grabbing; }
+.ctx-menu {                                           /* QMenu */
+  position: fixed; z-index: 47; min-width: 230px; padding: 4px; background: var(--card); color: var(--fg);
+  border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,.2);
+}
+.ctx-menu button {
+  display: block; width: 100%; text-align: left; border: 0; background: none; color: inherit; cursor: pointer;
+  font: 13px Inter, system-ui, sans-serif; padding: 5px 14px; border-radius: 5px;
+}
+.ctx-menu button:hover { background: var(--acc-soft); }
+.ctx-menu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 8px; }
+.plot-readout {
+  position: absolute; top: 8px; right: 12px; pointer-events: none; font: 11.5px "JetBrains Mono", monospace; color: var(--fg);
+  background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: 4px 7px;
+}
+.plot-help { display: block; margin-top: 10px; font-size: 11.5px; line-height: 1.6; opacity: .85; }
+.plot-empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--fg-muted); pointer-events: none; text-align: center; padding: 16px; }
+
+/* ---------- barra de estado y soltar ---------- */
+.statusbar { display: flex; gap: 12px; align-items: center; padding: 2px 14px; background: var(--bg2); color: var(--fg); border-top: 1px solid var(--line); font-size: 11px; min-height: 22px; }
+.statusbar .msg { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#dropzone {
+  position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; pointer-events: none;
+  background: color-mix(in srgb, var(--accent) 22%, transparent); border: 3px dashed var(--accent-2);
+  font: 700 20px Inter, sans-serif; color: var(--ink);
+}
+/* selector de color: el <input type=color> nativo, transparente, ocupa todo el botón; así el clic del usuario
+   lo abre directo (abrirlo por código desde un campo oculto fallaba la primera vez) */
+.color-btn { position: relative; }
+.color-btn input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; }
+.tied-menu {
+  position: fixed; z-index: 46; width: 290px; background: var(--panel); color: var(--ink); border: 1px solid var(--line);
+  border-radius: 10px; padding: 8px 12px; box-shadow: 0 10px 30px rgba(0,0,0,.2); font-size: 13px;
+}
+.tied-menu label { display: flex; align-items: center; gap: 8px; padding: 4px 0; cursor: pointer; }
+.tied-menu .tm-op { padding: 6px 0 2px; }
+.tied-menu .tm-op input { width: 100%; }
+.tied-menu .tm-note { color: var(--muted); font-size: 12px; border-top: 1px solid var(--line); margin-top: 6px; padding-top: 6px; }
+#toast {
+  position: fixed; bottom: 34px; left: 50%; transform: translateX(-50%); z-index: 45; max-width: min(640px, 92vw);
+  background: var(--ink); color: var(--panel); padding: 9px 14px; border-radius: 9px; font-size: 13px;
+  box-shadow: 0 6px 20px rgba(0,0,0,.2);
+}
+
+/* ---------- diálogos ---------- */
+dialog {
+  border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--ink);
+  padding: 16px 18px; width: min(420px, calc(100vw - 32px)); box-shadow: 0 14px 40px rgba(0,0,0,.25);
+}
+dialog::backdrop { background: rgba(10, 18, 28, .35); }
+dialog h3 { margin: 0 0 10px; font-size: 15px; }
+dialog p { margin: 0 0 8px; color: var(--muted); }
+dialog p b { color: var(--ink); }
+dialog fieldset { border: 1px solid var(--line); border-radius: 8px; margin: 0 0 10px; padding: 8px 10px 4px; }
+dialog legend { font-weight: 600; padding: 0 4px; }
+dialog label { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 7px; }
+dialog label.chk { justify-content: flex-start; gap: 7px; }
+dialog input[type=number], dialog select {
+  width: 130px; font: inherit; padding: 4px 7px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink);
+}
+.dlg-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+dialog p.hint { font-size: 11px; margin: 2px 0 6px; }
+#dlgBM { width: min(520px, calc(100vw - 32px)); }
+.bm-presets { margin: 4px 0 10px; }
+.bm-grid { display: grid; grid-template-columns: 1fr 1fr 56px; gap: 5px; margin-bottom: 5px; }
+.bm-grid input { min-width: 0; font: inherit; padding: 4px 7px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); }
+.bm-head { color: var(--muted); font-size: 11px; margin-bottom: 3px; }
+.bm-extra { max-height: 220px; overflow: auto; padding-top: 5px; border-top: 1px dashed var(--line); }
+.btn.link { border: 0; background: none; color: var(--accent-2); padding: 4px 0; margin-bottom: 6px; }
+#dlgMN { width: min(560px, calc(100vw - 32px)); }
+#dlgMN select { width: 300px; max-width: 70%; }
+.mn-list { height: 260px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; margin-bottom: 10px; font-size: 12px; }
+.mn-list label { margin-bottom: 3px; }
+.mn-name { display: flex; align-items: center; gap: 6px; flex: 1; max-width: 300px; }
+.mn-name input { flex: 1; min-width: 0; font: inherit; padding: 4px 7px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); }
+.mn-status { white-space: pre-line; color: var(--ok) !important; min-height: 1em; }
+dialog.bm-res { width: min(820px, calc(100vw - 32px)); }
+.bm-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.bm-cols ul { list-style: none; margin: 6px 0 10px; padding: 4px 0; height: 220px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; font-size: 12px; }
+.bm-cols li { padding: 2px 10px; }
+#bmDetails { width: 100%; height: 110px; margin-top: 6px; font: 12px "JetBrains Mono", monospace; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); resize: vertical; }
+dialog.wide { width: min(1280px, calc(100vw - 32px)); height: min(760px, calc(100vh - 32px)); padding: 14px; }
+.pt { display: grid; grid-template-columns: 3fr 2fr; gap: 14px; height: 100%; }
+.pt-left, .pt-right { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.pt-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.pt-plot { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+#ptPending { margin: 8px 0; min-height: 36px; }
+.pt-btns { display: flex; flex-direction: column; gap: 6px; }
+.pt-sel { display: flex; gap: 8px; margin-bottom: 8px; }
+.pt-sel select { flex: 1; width: auto; }
+.pt-table { border: 1px solid var(--line); border-radius: 8px; }
+.pt-table th { cursor: pointer; }
+.pt-count { text-align: right; color: var(--muted); font-size: 11px; margin-top: 4px; }
+@media (max-width: 860px) { .pt { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; } }
+
+@media (max-width: 860px) {
+  body { overflow: auto; }
+  .app { height: auto; min-height: 100%; }
+  .main { grid-template-columns: 1fr; grid-template-rows: minmax(300px, 46vh) minmax(380px, 60vh); gap: 8px; }
+  .split { display: none; }
+}
+</style>
+</head>
+<body>
+<div id="splash">
+  <div class="splash-box">
+    <img id="splashImg" alt="MALDI-ONE">
+    <div class="splash-bar"><i id="splashBar"></i></div>
+    <div class="splash-status" id="splashStatus">Iniciando…</div>
+  </div>
+</div>
+
+<div class="app">
+  <div class="toolbar" id="toolbar">
+    <button class="tb-btn" data-act="addFiles" title="Agregar archivos"><i class="ic" style="--i:url(assets/icons/add-files.svg)"></i></button>
+    <button class="tb-btn" data-act="addFolder" title="Agregar carpeta (incluye carpetas .fid de Bruker)"><i class="ic" style="--i:url(assets/icons/add-folder.svg)"></i></button>
+    <button class="tb-btn" data-act="remove" title="Quitar seleccionados"><i class="ic" style="--i:url(assets/icons/delete.svg)"></i></button>
+    <div class="tb-sep"></div>
+    <button class="tb-btn" data-act="plot" title="Graficar seleccionados (si ya están graficados, los quita)"><i class="ic" style="--i:url(assets/icons/plot-selected.svg)"></i></button>
+    <button class="tb-btn" data-act="clearPlot" title="Limpiar gráfico"><i class="ic" style="--i:url(assets/icons/clear-plot.svg)"></i></button>
+    <button class="tb-btn" data-act="smooth" title="Smoothing (Savitzky-Golay) a los seleccionados o graficados"><i class="ic" style="--i:url(assets/icons/smoothing.svg)"></i></button>
+    <button class="tb-btn" data-act="baseline" title="Sustracción de línea base a los seleccionados o graficados"><i class="ic" style="--i:url(assets/icons/baseline.svg)"></i></button>
+    <button class="tb-btn" data-act="detectPeaks" title="Detección de picos en los RAW seleccionados (o el activo del gráfico)"><i class="ic" style="--i:url(assets/icons/peak-detect.svg)"></i></button>
+    <button class="tb-btn" data-act="selectAll" title="Seleccionar todos / ninguno"><i class="ic" style="--i:url(assets/icons/select-all.svg)"></i></button>
+    <label class="tb-btn color-btn" title="Color de los seleccionados"><i class="ic" style="--i:url(assets/icons/color.svg)"></i><input type="color" id="inColor" aria-label="Color de los seleccionados"></label>
+    <button class="tb-btn" data-act="sticks" title="Tied: listas de picos como barras; en espectros RAW ya suavizados y con línea base, líneas en los picos detectados. Clic derecho: opciones"><i class="ic" style="--i:url(assets/icons/tied.svg)"></i></button>
+    <div class="tb-sep"></div>
+    <button class="tb-btn" data-act="biomarkers" title="Buscar biomarcadores"><i class="ic" style="--i:url(assets/icons/biomarker.svg)"></i></button>
+    <button class="tb-btn" data-act="microbenet" title="Convertir a XML MicrobeNET"><i class="ic" style="--i:url(assets/icons/microbenet.svg)"></i></button>
+    <div class="tb-sep"></div>
+    <button class="tb-btn" data-act="normalize" title="Normalización (TIC/MAX) de los seleccionados"><i class="ic" style="--i:url(assets/icons/normalization.svg)"></i></button>
+    <button class="tb-btn" data-act="preSettings" title="Parámetros de smoothing, línea base y detección de picos"><i class="ic" style="--i:url(assets/icons/settings.svg)"></i></button>
+    <div class="tb-spacer"></div>
+    <button class="tb-btn tb-end" id="themeBtn" title="Modo claro / oscuro"><i class="ic" id="themeIc"></i></button>
+    <i class="ic" id="busy" style="--i:url(assets/icons/gear.svg)" title="Actividad"></i>
+  </div>
+
+  <div class="main" id="main">
+    <section class="panel" id="leftPanel">
+      <div class="tabs" id="tabs"></div>
+      <div class="table-wrap" id="tableWrap"></div>
+      <div class="chip" id="tabChip">TXT VK</div>
+      <div class="section" id="secLabels">
+        <button type="button"><i class="ic"></i>Etiquetado</button>
+        <div class="body">
+          <input class="field" id="lbTreat" placeholder="Tratamiento (COL/EXT)">
+          <input class="field" id="lbClass" placeholder="Clase (ej: KPC, MRSA, WT…)">
+          <input class="field" id="lbRep" placeholder="Replica (1,2,3)">
+          <button class="btn" id="lbApply">Aplicar a seleccionados</button>
+        </div>
+      </div>
+      <div class="section" id="secQC">
+        <button type="button"><i class="ic"></i>QC</button>
+        <div class="body grid">
+          <span>Min puntos</span><input class="field" id="qcPointsSide" inputmode="numeric">
+          <span>Min picos</span><input class="field" id="qcPeaksSide" inputmode="numeric">
+          <button class="btn" id="qcApplySide">QC (TXT VK) a seleccionados</button>
+        </div>
+      </div>
+    </section>
+    <div class="split" id="split"></div>
+    <section class="panel">
+      <div class="plot-head">
+        <div class="names" id="names"></div>
+        <button class="tb-btn" id="clearMarks" title="Reiniciar etiquetas m/z"><i class="ic" style="--i:url(assets/icons/clear-plot.svg)"></i></button>
+        <button class="tb-btn on" id="toggleLabels" title="Mostrar/ocultar etiquetas automáticas"><i class="ic" style="--i:url(assets/icons/auto-labels.svg)"></i></button>
+        <button class="tb-btn" id="resetView" title="Ajustar vista al espectro completo. Rueda: zoom en el cursor (sobre un eje, solo ese eje) · Arrastrar: mover · Clic derecho y arrastrar: estirar ejes"><i class="ic" style="--i:url(assets/icons/fit-view.svg)"></i></button>
+        <button class="tb-btn" id="peakTable" title="Ver tabla de picos detectados"><i class="ic" style="--i:url(assets/icons/peak-table.svg)"></i></button>
+      </div>
+      <div class="plot-host" id="plotHost">
+        <div class="plot-empty" id="plotEmpty"><div>Seleccioná espectros en la tabla y tocá <b>Graficar</b>.
+          <small class="plot-help">Rueda o deslizar dos dedos: zoom alrededor del cursor (sobre el eje X o Y, solo ese eje) · Arrastrar: mover<br>
+          Clic derecho y arrastrar: estirar o encoger los ejes · Clic derecho: guardar imagen o vista general</small></div></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="statusbar"><span class="msg" id="statusMsg">Listo.</span><span id="statusCount"></span></div>
+</div>
+
+<input type="file" id="inFiles" multiple accept=".txt,.csv,.mzml,.mzML,.mzxml,.mzXML,.xml" hidden>
+<input type="file" id="inFolder" webkitdirectory directory multiple hidden>
+<div id="dropzone" hidden>Soltá los archivos o carpetas</div>
+<div id="toast" hidden></div>
+
+<dialog id="dlgPre">
+  <form method="dialog">
+    <h3 id="dlgPreTitle">Preprocesamiento</h3>
+    <fieldset>
+      <legend>Smoothing</legend>
+      <label class="chk"><input type="checkbox" id="cfgSmooth"> Activar smoothing Savitzky-Golay</label>
+      <label>SG window <input type="number" id="cfgWin" min="3" step="1"></label>
+      <label>SG poly <input type="number" id="cfgPoly" min="1" step="1"></label>
+    </fieldset>
+    <fieldset>
+      <legend>Sustracción línea base</legend>
+      <label>Método <select id="cfgBase"><option>SNIP</option><option>TopHat</option><option>ConvexHull</option><option>median</option><option>none</option></select></label>
+      <label>Baseline window <input type="number" id="cfgBw" min="3" step="1"></label>
+      <label>SNIP iterations <input type="number" id="cfgBit" min="1" step="1"></label>
+    </fieldset>
+    <fieldset>
+      <legend>Detección de picos</legend>
+      <label>Ruido (método) <select id="pkMethod"><option>MAD</option><option>SuperSmoother</option></select></label>
+      <label>halfWindowSize <input type="number" id="pkHw" min="3" max="2000" step="1"></label>
+      <label>SNR mínimo <input type="number" id="pkSnr" min="0.5" max="100" step="0.5"></label>
+      <label>Máx. picos (0 = sin límite) <input type="number" id="pkMax" min="0" max="2000" step="1"></label>
+      <label>Baseline pre-detección <select id="pkBase"><option value="SNIP">SNIP</option><option value="TopHat">TopHat</option><option value="">Ninguno</option></select></label>
+      <p class="hint">Recomendado RAW: MAD, hw=20, SNR=3, máx=150, baseline=SNIP</p>
+    </fieldset>
+    <div class="dlg-btns"><button class="btn" value="cancel">Cancelar</button><button class="btn primary" value="save">Guardar</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgPeaks" class="wide">
+  <div class="pt">
+    <div class="pt-left">
+      <div class="pt-head"><b>Espectro</b><button class="tb-btn" id="ptReset" title="Volver al espectro completo"><i class="ic" style="--i:url(assets/icons/reset-view.svg)"></i></button></div>
+      <div class="plot-host pt-plot" id="ptPlot"></div>
+      <p id="ptPending"></p>
+      <div class="pt-btns">
+        <button class="btn" id="ptAdd" disabled>Agregar etiqueta a pico detectado</button>
+        <button class="btn" id="ptShowMain" title="Activa este espectro en la ventana principal para que se vean ahí todas sus etiquetas de picos (auto + manuales)">Mostrar etiquetas en el gráfico principal</button>
+      </div>
+    </div>
+    <div class="pt-right">
+      <label class="pt-sel">Espectro: <select id="ptSelect" autofocus></select></label>
+      <div class="table-wrap pt-table" id="ptTable"></div>
+      <div class="pt-count" id="ptCount"></div>
+      <form method="dialog" class="dlg-btns"><button class="btn" type="button" id="ptExport">Exportar CSV</button><span style="flex:1"></span><button class="btn">Cerrar</button></form>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="dlgQC">
+  <form method="dialog">
+    <h3 id="dlgQCTitle">QC</h3>
+    <p>Marca cada espectro como <b>OK</b>, <b>WARN</b> o <b>FAIL</b> según su cantidad de puntos (RAW) o de picos (listas de picos) y su intensidad total.</p>
+    <label>Min puntos <input type="number" id="qcPoints" min="0" step="1"></label>
+    <label>Min picos <input type="number" id="qcPeaks" min="0" step="1"></label>
+    <div class="dlg-btns"><button class="btn" value="cancel">Cancelar</button><button class="btn primary" value="ok">QC a seleccionados</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgBM">
+  <form method="dialog">
+    <h3>Buscar biomarcadores</h3>
+    <label>Plataforma: <select id="bmPlatform"></select></label>
+    <p class="hint"><i>* Formatos RAW: requieren detección de picos previa (columna Picos ≥ 1)</i></p>
+    <b>Biomarcadores predefinidos:</b>
+    <div id="bmPresets" class="bm-presets"></div>
+    <fieldset>
+      <legend>Picos personalizados</legend>
+      <p class="hint">m/z  ±tol (Da).  Dejá vacío para omitir.</p>
+      <div class="bm-grid bm-head"><span>Nombre</span><span>m/z</span><span>±tol</span></div>
+      <div class="bm-grid" id="bmRows"></div>
+      <div class="bm-grid bm-extra" id="bmExtra" hidden></div>
+      <button type="button" class="btn link" id="bmMore">＋ Agregar más (hasta 20)…</button>
+    </fieldset>
+    <fieldset>
+      <legend>Combinación</legend>
+      <label class="chk"><input type="radio" name="bmMode" checked> Coincidir con cualquiera (OR)</label>
+      <label class="chk"><input type="radio" name="bmMode" id="bmAll"> Coincidir con todos los seleccionados (AND)</label>
+    </fieldset>
+    <div class="dlg-btns"><button class="btn" value="cancel">Cancelar</button><button class="btn primary" value="ok">Buscar</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgBMRes" class="bm-res">
+  <form method="dialog">
+    <h3 id="bmResTitle">Resultado biomarcadores</h3>
+    <p id="bmResInfo"></p>
+    <div class="bm-cols">
+      <div><b id="bmHasN"></b><ul id="bmHas"></ul></div>
+      <div><b id="bmNoN"></b><ul id="bmNo"></ul></div>
+    </div>
+    <div id="bmDetailsWrap"><b>Detalle de biomarcadores detectados:</b><textarea id="bmDetails" readonly></textarea></div>
+    <div class="dlg-btns">
+      <button type="button" class="btn" id="bmExpHas">Exportar lista: tienen</button>
+      <button type="button" class="btn" id="bmExpNo">Exportar lista: no tienen</button>
+      <span style="flex:1"></span><button class="btn primary">Cerrar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlgMN">
+  <form method="dialog">
+    <h3>Convertir a XML MicrobeNET</h3>
+    <p>Convierte espectros abiertos a XML MicrobeNET. Solo un tipo por vez; todos los seleccionados se guardan en un único XML batch.</p>
+    <label>Tipo: <select id="mnType"></select></label>
+    <label class="chk"><input type="checkbox" id="mnAll" checked> Seleccionar todos</label>
+    <div class="mn-list" id="mnList"></div>
+    <label>Nombre archivo: <span class="mn-name"><input id="mnName" value="microbenet_batch"> .xml</span></label>
+    <p id="mnStatus" class="mn-status"></p>
+    <div class="dlg-btns"><button type="button" class="btn primary" id="mnConvert">Convertir</button><span style="flex:1"></span><button class="btn">Cerrar</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgNorm">
+  <form method="dialog">
+    <h3>Normalización</h3>
+    <p>Escala la intensidad de cada espectro para poder compararlos entre sí.</p>
+    <p><b>TIC</b> (Total Ion Current) — divide por la suma total de intensidad. Recomendado para comparar abundancia relativa entre espectros.</p>
+    <p><b>MAX</b> — divide por el pico máximo. Útil cuando importa la forma relativa al pico dominante.</p>
+    <label class="chk"><input type="radio" name="normMethod" value="tic" checked> TIC</label>
+    <label class="chk"><input type="radio" name="normMethod" value="max"> MAX</label>
+    <div class="dlg-btns"><button class="btn" value="cancel">Cancelar</button><button class="btn primary" value="ok">Aceptar</button></div>
+  </form>
+</dialog>
+
+<script type="module" src="app.js?v=20261210h"></script>
+</body>
+</html>

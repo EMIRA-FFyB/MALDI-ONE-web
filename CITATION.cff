@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "Si usás MALDI-ONE web, citala así."
+title: "MALDI-ONE web: visualización y preprocesamiento de espectros MALDI-TOF en el navegador"
+type: software
+version: 1.0-beta
+date-released: 2026-11-29
+license: Apache-2.0
+doi: 10.5281/zenodo.24651427
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.24651427
+    description: Todas las versiones
+  - type: doi
+    value: 10.5281/zenodo.24651428
+    description: Versión 1.0-beta
+url: "https://emira.ffyb.uba.ar/MALDI-ONE-web/"
+repository-code: "https://github.com/EMIRA-FFyB/MALDI-ONE-web"
+authors:
+  - given-names: Jerson Andrés
+    family-names: Martínez
+  - given-names: Roque
+    family-names: Figueroa-Espinosa
+  - given-names: Lautaro
+    family-names: Barraza
+  - given-names: José Alejandro
+    family-names: Di Conza
+keywords: [MALDI-TOF, espectrometría de masas, preprocesamiento de espectros, Pyodide, microbiología]
