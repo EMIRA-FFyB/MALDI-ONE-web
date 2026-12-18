@@ -68,6 +68,18 @@ input, textarea { user-select: text; -webkit-user-select: text; }
   display: flex; align-items: center; gap: 2px; margin: 6px 12px 2px; padding: 2px 6px 2px 18px;
   border: 1px solid var(--line); border-radius: 10px; background: var(--bar-bg);
 }
+/* marca: logo de MALDI-ONE web y nombre al comienzo de la barra; la versión oscura sigue el tema */
+.tb-brand { display: flex; align-items: center; gap: 7px; flex: none; margin-right: 6px; color: var(--fg); white-space: nowrap; }
+.tb-brand img { width: 22px; height: 22px; display: block; }
+.tb-brand .oscuro { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .tb-brand .claro { display: none; }
+  :root:not([data-theme="light"]) .tb-brand .oscuro { display: block; }
+}
+:root[data-theme="dark"] .tb-brand .claro { display: none; }
+:root[data-theme="dark"] .tb-brand .oscuro { display: block; }
+.tb-brand span { font-size: 13px; font-weight: 700; letter-spacing: .02em; }
+.tb-brand span b { font-weight: 500; color: var(--acc-ui); margin-left: 3px; }
 .tb-sep { width: 1px; align-self: stretch; margin: 6px 6px; background: var(--line); flex: none; }
 .tb-btn {
   display: inline-grid; place-items: center; flex: 1 1 28px; min-width: 28px; max-width: 48px; height: 28px;
@@ -285,6 +297,8 @@ dialog.wide { width: min(1280px, calc(100vw - 32px)); height: min(760px, calc(10
 
 <div class="app">
   <div class="toolbar" id="toolbar">
+    <div class="tb-brand" title="MALDI-ONE web · EMIRA"><img class="claro" src="assets/logo/maldi-one-web.svg" alt=""><img class="oscuro" src="assets/logo/maldi-one-web-oscuro.svg" alt=""><span>MALDI-ONE<b>web</b></span></div>
+    <div class="tb-sep"></div>
     <button class="tb-btn" data-act="addFiles" title="Agregar archivos"><i class="ic" style="--i:url(assets/icons/add-files.svg)"></i></button>
     <button class="tb-btn" data-act="addFolder" title="Agregar carpeta (incluye carpetas .fid de Bruker)"><i class="ic" style="--i:url(assets/icons/add-folder.svg)"></i></button>
     <button class="tb-btn" data-act="remove" title="Quitar seleccionados"><i class="ic" style="--i:url(assets/icons/delete.svg)"></i></button>
