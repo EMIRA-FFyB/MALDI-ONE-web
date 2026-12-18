@@ -10,6 +10,9 @@ identifiers:
   - type: doi
     value: 10.5281/zenodo.24651427
     description: Todas las versiones
+  - type: doi
+    value: 10.5281/zenodo.25390063
+    description: Versión 1.0-beta.1
 url: "https://emira.ffyb.uba.ar/MALDI-ONE-web/"
 repository-code: "https://github.com/EMIRA-FFyB/MALDI-ONE-web"
 authors:

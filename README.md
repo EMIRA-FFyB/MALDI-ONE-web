@@ -38,7 +38,7 @@ y abrir http://localhost:8000.
 Martínez, J. A., Figueroa-Espinosa, R., Barraza, L. y Di Conza, J. A. (2026). *MALDI-ONE web: visualización y
 preprocesamiento de espectros MALDI-TOF en el navegador* [Software]. EMIRA. https://doi.org/10.5281/zenodo.24651427
 
-Ese DOI apunta siempre a la última versión. Para citar la versión 1.0-beta: https://doi.org/10.5281/zenodo.24651428.
+Ese DOI apunta siempre a la última versión. Para citar la versión 1.0-beta.1: https://doi.org/10.5281/zenodo.25390063.
 Si la usás en un trabajo, citá también pyMALDI (doi:10.5281/zenodo.23349846) y MALDIquant (Gibb S, Strimmer K.
 *Bioinformatics* 2012;28:2270–2271).
 
